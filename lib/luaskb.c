@@ -9,6 +9,7 @@
 */
 
 #define pr_fmt(fmt) KBUILD_MODNAME ": " fmt
+#include <linux/version.h>
 #include <linux/skbuff.h>
 #include <linux/if_vlan.h>
 #include <linux/netdevice.h>
@@ -27,10 +28,15 @@ LUNATIK_PRIVATECHECKER(luaskb_check, luaskb_t *,
 	((cond) ? lua_pushinteger(L, val) : lua_pushnil(L))
 
 /* FRAGLIST GSO skbs hold segments in frag_list; skb_copy refuses to copy
- * them (ambiguous semantics: copy the container or the segments?). */
+ * them (ambiguous semantics: copy the container or the segments?).
+ * SKB_GSO_FRAGLIST was introduced in kernel 5.15. */
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0)
 #define luaskb_checkfraglist(L, lskb, ix)				\
 	luaL_argcheck(L, !(skb_shinfo((lskb)->skb)->gso_type &		\
 		SKB_GSO_FRAGLIST), (ix), "FRAGLIST GSO skbs cannot be copied")
+#else
+#define luaskb_checkfraglist(L, lskb, ix)	((void)0)
+#endif
 
 #define luaskb_csum4(skb, iph, iphlen)					\
 	csum_tcpudp_magic((iph)->saddr, (iph)->daddr,			\
